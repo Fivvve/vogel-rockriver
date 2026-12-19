@@ -1,0 +1,177 @@
+/* Styles for Rock River Core shortcodes (trips list and group request form). */
+
+.rr-trips-wrap {
+    margin: 1.5rem 0 2.5rem;
+}
+
+.rr-trips-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.rr-filter-btn {
+    padding: 0.45rem 1rem;
+    border: 1px solid #2F5D3A;
+    border-radius: 99px;
+    background: transparent;
+    color: #1E3A28;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rr-filter-btn:hover,
+.rr-filter-btn.is-active {
+    background: #2F5D3A;
+    color: #FFFFFF;
+}
+
+.rr-trips-count {
+    margin-left: auto;
+    font-size: 0.9rem;
+    color: #55665B;
+}
+
+.rr-trips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.rr-trip-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem;
+    border-radius: 10px;
+    background: #DCE8E0;
+    color: #1E3A28;
+}
+
+.rr-trip-card[hidden] {
+    display: none;
+}
+
+.rr-trip-level {
+    margin: 0 0 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8A5A2B;
+}
+
+.rr-trip-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.3rem;
+    line-height: 1.25;
+}
+
+.rr-trip-title a {
+    color: #1E3A28;
+    text-decoration: none;
+}
+
+.rr-trip-title a:hover {
+    text-decoration: underline;
+}
+
+.rr-trip-meta {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.rr-trip-price {
+    margin: auto 0 0.9rem;
+    font-weight: 700;
+}
+
+.rr-trip-link {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 0.5rem 1.1rem;
+    border: 1px solid #2F5D3A;
+    border-radius: 99px;
+    color: #2F5D3A;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.rr-trip-link:hover {
+    background: #2F5D3A;
+    color: #FFFFFF;
+}
+
+/* Group request form */
+.rr-group-form {
+    max-width: 640px;
+    margin: 1.5rem 0 2rem;
+    padding: 1.5rem;
+    border-radius: 10px;
+    background: #DCE8E0;
+}
+
+.rr-form-row {
+    margin-bottom: 1rem;
+}
+
+.rr-form-row label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.rr-form-row input,
+.rr-form-row select,
+.rr-form-row textarea {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #9CB0A2;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #1E3A28;
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.rr-form-hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.85rem;
+    color: #2F5D3A;
+}
+
+.rr-form-submit {
+    padding: 0.7rem 1.5rem;
+    border: 0;
+    border-radius: 99px;
+    background: #2F5D3A;
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rr-form-submit:hover {
+    background: #1E3A28;
+}
+
+.rr-notice {
+    margin: 1rem 0;
+    padding: 0.9rem 1.1rem;
+    border-left: 4px solid #2F5D3A;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #1E3A28;
+}
+
+.rr-notice.is-error {
+    border-left-color: #8A5A2B;
+}

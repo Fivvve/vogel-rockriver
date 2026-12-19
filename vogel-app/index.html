@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rock River Outfitters Trips</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <h1>Rock River Outfitters</h1>
+      <p class="subtitle">Guided and self-guided river trips on the Rock River</p>
+    </div>
+  </header>
+
+  <div class="controls container">
+    <nav id="filters" aria-label="Filter by difficulty"></nav>
+    <form id="search-form" class="search-form" role="search">
+      <label for="search-input" class="visually-hidden">Search trips</label>
+      <input id="search-input" type="search" placeholder="Search trips (e.g. Oregon, Eagle)…" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+  </div>
+
+  <main id="menu" class="container" aria-live="polite">Loading…</main>
+
+  <script src="app.js"></script>
+</body>
+</html>

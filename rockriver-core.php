@@ -122,3 +122,232 @@ function rockriver_sort_trips( $query ) {
         $query->set( 'orderby', array( 'meta_value_num' => 'ASC', 'date' => 'ASC' ) );
     }
 }
+
+// 6. Enqueue plugin styles and script on pages that use a Rock River shortcode.
+add_action( 'wp_enqueue_scripts', 'rockriver_register_assets' );
+
+function rockriver_register_assets() {
+    $css_path = plugin_dir_path( __FILE__ ) . 'assets/rockriver-core.css';
+    $js_path  = plugin_dir_path( __FILE__ ) . 'assets/rockriver-core.js';
+
+    wp_register_style(
+        'rockriver-core',
+        plugin_dir_url( __FILE__ ) . 'assets/rockriver-core.css',
+        array(),
+        file_exists( $css_path ) ? (string) filemtime( $css_path ) : '1.0'
+    );
+
+    wp_register_script(
+        'rockriver-core',
+        plugin_dir_url( __FILE__ ) . 'assets/rockriver-core.js',
+        array(),
+        file_exists( $js_path ) ? (string) filemtime( $js_path ) : '1.0',
+        true
+    );
+}
+
+// 7. Shortcode: [rockriver_trips difficulty="" limit="6"]
+add_shortcode( 'rockriver_trips', 'rockriver_trips_shortcode' );
+
+function rockriver_trips_shortcode( $atts ) {
+    wp_enqueue_style( 'rockriver-core' );
+    wp_enqueue_script( 'rockriver-core' );
+
+    $atts = shortcode_atts(
+        array(
+            'difficulty' => '',
+            'limit'      => 6,
+            'filters'    => 'yes',
+        ),
+        $atts,
+        'rockriver_trips'
+    );
+
+    $limit = max( 1, min( 24, absint( $atts['limit'] ) ) );
+    $level = sanitize_title( $atts['difficulty'] );
+
+    $query_args = array(
+        'post_type'      => 'trip',
+        'post_status'    => 'publish',
+        'posts_per_page' => $limit,
+        'meta_key'       => 'distance_miles',
+        'orderby'        => array( 'meta_value_num' => 'ASC', 'date' => 'ASC' ),
+    );
+
+    if ( '' !== $level ) {
+        $query_args['tax_query'] = array(
+            array(
+                'taxonomy' => 'difficulty',
+                'field'    => 'slug',
+                'terms'    => $level,
+            ),
+        );
+    }
+
+    $trips = new WP_Query( $query_args );
+    if ( ! $trips->have_posts() ) {
+        return '<p class="rr-notice">' . esc_html__( 'No trips are posted yet. Check back soon for this season\'s routes.', 'rockriver-core' ) . '</p>';
+    }
+
+    $terms = get_terms( array(
+        'taxonomy'   => 'difficulty',
+        'hide_empty' => true,
+    ) );
+
+    ob_start();
+    echo '<div class="rr-trips-wrap">';
+
+    if ( '' === $level && 'no' !== strtolower( $atts['filters'] ) && ! is_wp_error( $terms ) && ! empty( $terms ) ) {
+        echo '<div class="rr-trips-controls" role="group" aria-label="' . esc_attr__( 'Filter trips by difficulty', 'rockriver-core' ) . '">';
+        echo '<button type="button" class="rr-filter-btn is-active" data-level="all" aria-pressed="true">' . esc_html__( 'All trips', 'rockriver-core' ) . '</button>';
+        foreach ( $terms as $term ) {
+            echo '<button type="button" class="rr-filter-btn" data-level="' . esc_attr( $term->slug ) . '" aria-pressed="false">' . esc_html( $term->name ) . '</button>';
+        }
+        $total = (int) $trips->post_count;
+        $label = 1 === $total ? '1 trip shown' : $total . ' trips shown';
+        echo '<span class="rr-trips-count" aria-live="polite">' . esc_html( $label ) . '</span>';
+        echo '</div>';
+    }
+
+    echo '<div class="rr-trips-grid">';
+
+    while ( $trips->have_posts() ) {
+        $trips->the_post();
+        $post_id     = get_the_ID();
+        $post_terms  = get_the_terms( $post_id, 'difficulty' );
+        $term_slug   = ( ! is_wp_error( $post_terms ) && ! empty( $post_terms ) ) ? $post_terms[0]->slug : '';
+        $term_name   = ( ! is_wp_error( $post_terms ) && ! empty( $post_terms ) ) ? $post_terms[0]->name : '';
+        $distance    = get_post_meta( $post_id, 'distance_miles', true );
+        $paddle_time = get_post_meta( $post_id, 'paddle_time', true );
+        $launch      = get_post_meta( $post_id, 'launch_site', true );
+        $takeout     = get_post_meta( $post_id, 'takeout_site', true );
+        $price       = get_post_meta( $post_id, 'price', true );
+        $min_age     = get_post_meta( $post_id, 'min_age', true );
+        $is_guided   = get_post_meta( $post_id, 'is_guided', true );
+
+        echo '<article class="rr-trip-card" data-level="' . esc_attr( $term_slug ) . '">';
+        if ( '' !== $term_name ) {
+            echo '<p class="rr-trip-level">' . esc_html( $term_name ) . '</p>';
+        }
+        echo '<h3 class="rr-trip-title"><a href="' . esc_url( get_permalink() ) . '">' . esc_html( get_the_title() ) . '</a></h3>';
+
+        echo '<ul class="rr-trip-meta">';
+        if ( '' !== $distance || '' !== $paddle_time ) {
+            $summary = trim( ( '' !== $distance ? $distance . ' miles' : '' ) . ( '' !== $distance && '' !== $paddle_time ? ', ' : '' ) . $paddle_time );
+            echo '<li>' . esc_html( $summary ) . '</li>';
+        }
+        if ( '' !== $launch && '' !== $takeout ) {
+            echo '<li>' . esc_html( $launch . ' to ' . $takeout ) . '</li>';
+        }
+        $guided_label = rest_sanitize_boolean( $is_guided ) ? 'Guided trip' : 'Self-guided with shuttle';
+        echo '<li>' . esc_html( $guided_label ) . '</li>';
+        echo '</ul>';
+
+        if ( '' !== $price ) {
+            $price_line = '$' . $price . ' per person';
+            if ( '' !== $min_age ) {
+                $price_line .= ', ages ' . $min_age . ' and up';
+            }
+            echo '<p class="rr-trip-price">' . esc_html( $price_line ) . '</p>';
+        }
+
+        echo '<a class="rr-trip-link" href="' . esc_url( get_permalink() ) . '">' . esc_html__( 'See trip details', 'rockriver-core' ) . '</a>';
+        echo '</article>';
+    }
+
+    echo '</div></div>';
+    wp_reset_postdata();
+
+    return ob_get_clean();
+}
+
+// 8. Shortcode: [rockriver_group_form] for scout troops and team outings.
+add_shortcode( 'rockriver_group_form', 'rockriver_group_form_shortcode' );
+
+function rockriver_group_form_shortcode() {
+    wp_enqueue_style( 'rockriver-core' );
+    wp_enqueue_script( 'rockriver-core' );
+
+    $notice      = '';
+    $is_error    = false;
+    $group_name  = '';
+    $contact     = '';
+    $email       = '';
+    $group_size  = '';
+    $target_date = '';
+    $notes       = '';
+
+    if ( isset( $_POST['rr_group_submit'] ) ) {
+        $nonce = isset( $_POST['rr_group_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['rr_group_nonce'] ) ) : '';
+
+        if ( ! wp_verify_nonce( $nonce, 'rr_group_request' ) ) {
+            $notice   = 'Security check failed. Please reload the page and try again.';
+            $is_error = true;
+        } else {
+            $group_name  = isset( $_POST['rr_group_name'] ) ? sanitize_text_field( wp_unslash( $_POST['rr_group_name'] ) ) : '';
+            $contact     = isset( $_POST['rr_contact_name'] ) ? sanitize_text_field( wp_unslash( $_POST['rr_contact_name'] ) ) : '';
+            $email       = isset( $_POST['rr_contact_email'] ) ? sanitize_email( wp_unslash( $_POST['rr_contact_email'] ) ) : '';
+            $group_size  = isset( $_POST['rr_group_size'] ) ? absint( $_POST['rr_group_size'] ) : 0;
+            $target_date = isset( $_POST['rr_target_date'] ) ? sanitize_text_field( wp_unslash( $_POST['rr_target_date'] ) ) : '';
+            $notes       = isset( $_POST['rr_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['rr_notes'] ) ) : '';
+
+            if ( '' === $group_name || '' === $contact || ! is_email( $email ) || $group_size < 1 ) {
+                $notice   = 'Please fill in your group name, contact name, a valid email, and estimated headcount.';
+                $is_error = true;
+            } else {
+                $body = sprintf(
+                    "Group: %s\nContact: %s (%s)\nEstimated paddlers: %d\nPreferred date: %s\nNotes:\n%s",
+                    $group_name,
+                    $contact,
+                    $email,
+                    $group_size,
+                    $target_date,
+                    $notes
+                );
+                wp_mail( get_option( 'admin_email' ), 'Rock River Group Request: ' . $group_name, $body );
+
+                $notice      = sprintf( 'Thanks, %s! We received your request for %s (%d paddlers) and will follow up within one business day.', $contact, $group_name, $group_size );
+                $group_name  = '';
+                $contact     = '';
+                $email       = '';
+                $group_size  = '';
+                $target_date = '';
+                $notes       = '';
+            }
+        }
+    }
+
+    ob_start();
+    echo '<div class="rr-group-form">';
+
+    if ( '' !== $notice ) {
+        echo '<p class="rr-notice' . ( $is_error ? ' is-error' : '' ) . '" role="status">' . esc_html( $notice ) . '</p>';
+    }
+
+    echo '<form method="post" action="">';
+    wp_nonce_field( 'rr_group_request', 'rr_group_nonce' );
+
+    echo '<div class="rr-form-row"><label for="rr-group-name">Group or organization name</label>';
+    echo '<input id="rr-group-name" name="rr_group_name" type="text" required value="' . esc_attr( $group_name ) . '" placeholder="Troop 42 or Acme Team"></div>';
+
+    echo '<div class="rr-form-row"><label for="rr-contact-name">Your name</label>';
+    echo '<input id="rr-contact-name" name="rr_contact_name" type="text" required value="' . esc_attr( $contact ) . '"></div>';
+
+    echo '<div class="rr-form-row"><label for="rr-contact-email">Email address</label>';
+    echo '<input id="rr-contact-email" name="rr_contact_email" type="email" required value="' . esc_attr( $email ) . '"></div>';
+
+    echo '<div class="rr-form-row"><label for="rr-group-size">Estimated number of paddlers</label>';
+    echo '<input id="rr-group-size" name="rr_group_size" type="number" min="1" max="100" required value="' . esc_attr( (string) $group_size ) . '">';
+    echo '<p id="rr-group-size-hint" class="rr-form-hint">Groups of 10 or more get 15% off and a dedicated shuttle.</p></div>';
+
+    echo '<div class="rr-form-row"><label for="rr-target-date">Preferred date or month</label>';
+    echo '<input id="rr-target-date" name="rr_target_date" type="text" value="' . esc_attr( $target_date ) . '" placeholder="Saturday in July"></div>';
+
+    echo '<div class="rr-form-row"><label for="rr-notes">Trip notes (ages, canoes vs. kayaks, guide needed)</label>';
+    echo '<textarea id="rr-notes" name="rr_notes" rows="4">' . esc_textarea( $notes ) . '</textarea></div>';
+
+    echo '<button type="submit" name="rr_group_submit" value="1" class="rr-form-submit">Request group dates</button>';
+    echo '</form></div>';
+
+    return ob_get_clean();
+}
